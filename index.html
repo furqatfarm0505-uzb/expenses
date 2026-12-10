@@ -4,55 +4,407 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Расходы">
+<meta name="format-detection" content="telephone=no">
 <title>Мои расходы (сум)</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-  *{box-sizing:border-box}
-  :root{--bg:#f4f6f8;--card:#fff;--text:#1f2933;--muted:#616e7c;--blue:#2563eb;--blue-dark:#1d4ed8;--red:#e11d48;--green:#16a34a}
-  html,body{margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-  .wrap{max-width:980px;margin:0 auto}
-  h1{font-size:20px;margin:0 0 12px}
-  .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:14px}
-  .balance-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .balance-item{flex:1 1 140px;background:var(--card);border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .balance-item .label{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
-  .balance-item .value{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
-  .balance-item.income .value{color:var(--green)}
-  .balance-item.expense .value{color:var(--red)}
-  .balance-item.rest .value{color:var(--blue)}
-  form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
-  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
-  input,select,button{font:inherit}
-  input,select{width:100%;padding:9px 10px;border:1px solid #cbd2d9;border-radius:10px;background:#fff;font-size:16px}
-  input:focus,select:focus{outline:2px solid #93c5fd;border-color:var(--blue)}
-  button{padding:10px 14px;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer;white-space:nowrap;font-size:15px}
-  button:active{background:var(--blue-dark)}
-  button.ghost{background:#e4e7eb;color:var(--text)}
-  button.danger{background:var(--red)}
-  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
-  .toolbar>div{min-width:130px;flex:1}
-  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
-  th,td{padding:8px;border-bottom:1px solid #e4e7eb;text-align:left;vertical-align:top}
-  th{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600;letter-spacing:.03em}
-  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .del{background:none;color:var(--red);padding:4px 8px;font-size:16px;line-height:1}
-  .total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;font-weight:600;font-size:14px;flex-wrap:wrap;gap:6px}
-  .total .sum{font-size:18px}
-  .empty{padding:20px;text-align:center;color:#9aa5b1;font-size:14px}
-  .hint{font-size:11px;color:#9aa5b1;margin-top:6px}
-  .badge{display:inline-block;background:#dbeafe;color:#1e40af;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:6px}
-  .section-title{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  @media (max-width:480px){
-    body{padding:10px}
-    .balance-item .value{font-size:16px}
+/* ================= БАЗА ================= */
+* { box-sizing: border-box; }
+:root {
+  --bg: #f4f6f8;
+  --card: #fff;
+  --text: #1f2933;
+  --muted: #616e7c;
+  --blue: #2563eb;
+  --blue-dark: #1d4ed8;
+  --red: #e11d48;
+  --green: #16a34a;
+  --border: #e4e7eb;
+}
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 12px;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+
+h1 { font-size: 18px; margin: 0 0 12px; }
+
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+/* ================= БАЛАНС ================= */
+.balance-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.balance-item {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  min-width: 0;
+}
+.balance-item .label {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: .04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.balance-item .value {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  line-height: 1.2;
+}
+.balance-item .value small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.balance-item.income .value { color: var(--green); }
+.balance-item.expense .value { color: var(--red); }
+.balance-item.rest .value { color: var(--blue); }
+
+/* ================= ФОРМЫ ================= */
+form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  align-items: end;
+}
+label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+input, select, button { font: inherit; }
+input, select {
+  width: 100%;
+  padding: 10px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+  color: var(--text);
+  min-height: 42px;
+}
+input:focus, select:focus {
+  outline: 2px solid #93c5fd;
+  border-color: var(--blue);
+}
+button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 42px;
+  transition: background .15s;
+}
+button:active { background: var(--blue-dark); }
+button.ghost { background: var(--border); color: var(--text); }
+button.ghost:active { background: #cbd2d9; }
+button.danger { background: var(--red); }
+
+/* ================= ТУЛБАР ================= */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.toolbar > div { min-width: 130px; flex: 1; }
+.toolbar .actions-group {
+  flex: 2;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+/* ================= ТАБЛИЦА / КАРТОЧКИ ================= */
+.tablewrap { width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: .03em;
+  background: #f8fafc;
+  white-space: nowrap;
+}
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+
+/* бейджи типа */
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge.expense { background: #fee2e2; color: #991b1b; }
+.badge.salary  { background: #dcfce7; color: #166534; }
+.badge.income  { background: #dbeafe; color: #1e40af; }
+
+/* кнопка удаления */
+.del {
+  background: none;
+  color: var(--red);
+  padding: 4px 8px;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 400;
+  min-height: 0;
+  border-radius: 8px;
+}
+.del:active { background: #fee2e2; }
+
+/* ================= ИТОГИ ================= */
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 4px 4px;
+  font-weight: 600;
+  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.total .sum { font-size: 18px; color: var(--text); }
+.empty {
+  padding: 30px;
+  text-align: center;
+  color: #9aa5b1;
+  font-size: 14px;
+  background: var(--card);
+  border-radius: 12px;
+}
+.hint {
+  font-size: 11px;
+  color: #9aa5b1;
+  margin-top: 6px;
+  padding: 0 4px;
+}
+
+/* список зарплат/доходов */
+.list { margin-top: 8px; }
+.list:empty { display: none; }
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+.list-item:last-child { border-bottom: none; }
+.list-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= МАКЕТ ================= */
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ========================================================= */
+/* ============== МОБИЛЬНАЯ ВЕРСИЯ (< 768px) =============== */
+/* ========================================================= */
+@media (max-width: 767px) {
+  /* Таблица → карточки */
+  .tablewrap {
+    overflow: visible;
   }
+  table, tbody { display: block; }
+  thead { display: none; }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    position: relative;
+  }
+  tbody tr:last-child { border-bottom: 1px solid var(--border); }
+  td {
+    padding: 0;
+    border: none;
+  }
+  td[data-label="Тип"] {
+    grid-row: 1;
+    grid-column: 1;
+    margin-bottom: 6px;
+  }
+  td.actions {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  td.actions .del {
+    background: #fef2f2;
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  td[data-label="Категория"] {
+    grid-row: 2;
+    grid-column: 1 / 3;
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+  td[data-label="Комментарий"] {
+    grid-row: 3;
+    grid-column: 1 / 3;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    word-break: break-word;
+  }
+  td[data-label="Комментарий"]:empty { display: none; }
+  td[data-label="Дата"] {
+    grid-row: 4;
+    grid-column: 1;
+    font-size: 12px;
+    color: var(--muted);
+    align-self: end;
+  }
+  td[data-label="Сумма"] {
+    grid-row: 4;
+    grid-column: 2;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: right;
+    justify-self: end;
+  }
+
+  .total { padding-top: 10px; }
+}
+
+/* ========================================================= */
+/* ================ ПК-ВЕРСИЯ (≥ 960px) ==================== */
+/* ========================================================= */
+@media (min-width: 960px) {
+  body { padding: 24px; }
+
+  h1 { font-size: 24px; margin-bottom: 20px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .left-col {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .left-col .card { margin-bottom: 14px; }
+  .left-col .card:last-child { margin-bottom: 0; }
+
+  .balance-bar { gap: 16px; margin-bottom: 20px; }
+  .balance-item { padding: 16px; border-radius: 14px; }
+  .balance-item .label { font-size: 12px; }
+  .balance-item .value { font-size: 22px; }
+  .balance-item .value small { font-size: 12px; }
+
+  .card { padding: 18px; }
+
+  /* Формы на ПК — в 2 колонки если влезает */
+  form {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+  form > div:last-child {
+    grid-column: 1 / -1;
+  }
+  form > div:last-child button {
+    width: auto;
+    min-width: 180px;
+  }
+
+  /* Строки таблицы */
+  tbody tr { transition: background .1s; }
+  tbody tr:hover td { background: #f8fafc; }
+
+  /* Тулбар */
+  .toolbar > div { min-width: 160px; }
+  .toolbar .actions-group { flex: 1; justify-content: flex-end; }
+}
+
+/* ========================================================= */
+/* ====== ПРОМЕЖУТОЧНЫЙ (планшет 768–959): 1 колонка ======== */
+/* ========================================================= */
+@media (min-width: 768px) and (max-width: 959px) {
+  body { padding: 20px; max-width: 800px; margin: 0 auto; }
+  .balance-item .value { font-size: 20px; }
+  form { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  form > div:last-child { grid-column: 1 / -1; }
+  form > div:last-child button { width: auto; min-width: 160px; }
+}
 </style>
 </head>
 <body>
@@ -61,75 +413,101 @@
 
   <!-- БАЛАНС -->
   <div class="balance-bar">
-    <div class="balance-item income"><div class="label">Доходы</div><div class="value" id="incomeLabel">0 сум</div></div>
-    <div class="balance-item expense"><div class="label">Расходы</div><div class="value" id="expenseLabel">0 сум</div></div>
-    <div class="balance-item rest"><div class="label">Остаток</div><div class="value" id="restLabel">0 сум</div></div>
+    <div class="balance-item income">
+      <div class="label">Доходы</div>
+      <div class="value"><span id="incomeLabel">0</span> <small>сум</small></div>
+    </div>
+    <div class="balance-item expense">
+      <div class="label">Расходы</div>
+      <div class="value"><span id="expenseLabel">0</span> <small>сум</small></div>
+    </div>
+    <div class="balance-item rest">
+      <div class="label">Остаток</div>
+      <div class="value"><span id="restLabel">0</span> <small>сум</small></div>
+    </div>
   </div>
 
-  <!-- РАСХОДЫ (первыми) -->
-  <div class="card">
-    <p class="section-title">🧾 Расходы</p>
-    <form id="expenseForm">
-      <div><label>Дата</label><input type="date" id="expDate" required></div>
-      <div><label>Категория</label><input list="cats" id="expCategory" placeholder="Продукты" required>
-        <datalist id="cats">
-          <option>Продукты</option><option>Жильё и ЖКХ</option><option>Транспорт</option>
-          <option>Здоровье</option><option>Связь и интернет</option><option>Одежда</option>
-          <option>Развлечения</option><option>Образование</option><option>Прочее</option>
-        </datalist>
+  <div class="layout">
+    <!-- ЛЕВАЯ КОЛОНКА: формы -->
+    <div class="left-col">
+
+      <!-- РАСХОДЫ -->
+      <div class="card">
+        <p class="section-title">🧾 Расходы</p>
+        <form id="expenseForm">
+          <div><label>Дата</label><input type="date" id="expDate" required></div>
+          <div>
+            <label>Категория</label>
+            <input list="cats" id="expCategory" placeholder="Продукты" required>
+            <datalist id="cats">
+              <option>Продукты</option><option>Жильё и ЖКХ</option><option>Транспорт</option>
+              <option>Здоровье</option><option>Связь и интернет</option><option>Одежда</option>
+              <option>Развлечения</option><option>Образование</option><option>Прочее</option>
+            </datalist>
+          </div>
+          <div><label>Сумма, сум</label><input type="text" id="expAmount" inputmode="numeric" placeholder="0" required></div>
+          <div><label>Комментарий</label><input type="text" id="expNote" placeholder="необязательно"></div>
+          <div><button type="submit">Добавить расход</button></div>
+        </form>
       </div>
-      <div><label>Сумма, сум</label><input type="text" id="expAmount" inputmode="numeric" placeholder="0" required></div>
-      <div><label>Комментарий</label><input type="text" id="expNote" placeholder="необязательно"></div>
-      <div><button type="submit">Добавить расход</button></div>
-    </form>
-  </div>
 
-  <!-- ЗАРПЛАТА -->
-  <div class="card">
-    <p class="section-title">💵 Зарплата</p>
-    <form id="salaryForm">
-      <div><label>Месяц</label><input type="month" id="salaryMonth" required></div>
-      <div><label>Сумма, сум</label><input type="text" id="salaryAmount" inputmode="numeric" placeholder="0" required></div>
-      <div><button type="submit">Добавить зарплату</button></div>
-    </form>
-    <div id="salaryList" style="margin-top:8px"></div>
-  </div>
+      <!-- ЗАРПЛАТА -->
+      <div class="card">
+        <p class="section-title">💵 Зарплата</p>
+        <form id="salaryForm">
+          <div><label>Месяц</label><input type="month" id="salaryMonth" required></div>
+          <div><label>Сумма, сум</label><input type="text" id="salaryAmount" inputmode="numeric" placeholder="0" required></div>
+          <div><button type="submit">Добавить зарплату</button></div>
+        </form>
+        <div id="salaryList" class="list"></div>
+      </div>
 
-  <!-- ДОПОЛНИТЕЛЬНЫЙ ДОХОД -->
-  <div class="card">
-    <p class="section-title">➕ Дополнительный доход</p>
-    <form id="incomeForm">
-      <div><label>Дата</label><input type="date" id="incomeDate" required></div>
-      <div><label>Источник</label><input type="text" id="incomeSource" placeholder="Фриланс" required></div>
-      <div><label>Сумма, сум</label><input type="text" id="incomeAmount" inputmode="numeric" placeholder="0" required></div>
-      <div><button type="submit">Добавить доход</button></div>
-    </form>
-    <div id="incomeList" style="margin-top:8px"></div>
-  </div>
+      <!-- ДОП. ДОХОД -->
+      <div class="card">
+        <p class="section-title">➕ Дополнительный доход</p>
+        <form id="incomeForm">
+          <div><label>Дата</label><input type="date" id="incomeDate" required></div>
+          <div><label>Источник</label><input type="text" id="incomeSource" placeholder="Фриланс" required></div>
+          <div><label>Сумма, сум</label><input type="text" id="incomeAmount" inputmode="numeric" placeholder="0" required></div>
+          <div><button type="submit">Добавить доход</button></div>
+        </form>
+        <div id="incomeList" class="list"></div>
+      </div>
 
-  <!-- ФИЛЬТР + ТАБЛИЦА -->
-  <div class="card">
-    <div class="toolbar">
-      <div><label>Месяц</label><input type="month" id="monthFilter"></div>
-      <div><label>Категория</label><select id="catFilter"><option value="">Все</option></select></div>
-      <div style="flex:2;display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-        <button class="ghost" id="clearFilters">Сбросить</button>
-        <button id="exportBtn">Скачать Excel</button>
-        <button class="danger" id="clearAll">Удалить всё</button>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: фильтр + таблица -->
+    <div class="right-col">
+      <div class="card">
+        <div class="toolbar">
+          <div><label>Месяц</label><input type="month" id="monthFilter"></div>
+          <div><label>Категория</label><select id="catFilter"><option value="">Все</option></select></div>
+          <div class="actions-group">
+            <button class="ghost" id="clearFilters">Сбросить</button>
+            <button id="exportBtn">Скачать Excel</button>
+            <button class="danger" id="clearAll">Удалить всё</button>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Дата</th><th>Тип</th><th>Категория / источник</th>
+                <th>Комментарий</th><th class="num">Сумма, сум</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="total">
+          <span id="countLabel">Записей: 0</span>
+          <span>Итого расходов: <span class="sum" id="totalLabel">0 сум</span></span>
+        </div>
+        <div class="hint" id="exportHint"></div>
       </div>
     </div>
-
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Дата</th><th>Тип</th><th>Категория / источник</th><th>Комментарий</th><th class="num">Сумма, сум</th><th></th></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </div>
-    <div class="total">
-      <span id="countLabel">Записей: 0</span>
-      <span>Итого расходов: <span class="sum" id="totalLabel">0 сум</span></span>
-    </div>
-    <div class="hint" id="exportHint"></div>
   </div>
 </div>
 
@@ -160,16 +538,26 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 function uid(){ return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()); }
 function monthOf(dateStr){ return dateStr ? dateStr.slice(0,7) : ''; }
 
-/* ================= ФИЛЬТР ================= */
+/* ================= ДАННЫЕ ДЛЯ ОТРИСОВКИ ================= */
 function filteredMonth(){ return $('monthFilter').value; }
 function filteredCat(){ return $('catFilter').value; }
 
 function allRowsForMonth(month) {
   const rows = [];
-  expenses.forEach(e => { if(!month || monthOf(e.date) === month) rows.push({...e, type:'Расход', group:e.category}); });
-  salaries.forEach(s => { if(!month || s.month === month) rows.push({id:s.id, date:s.month+'-01', type:'Зарплата', group:'Зарплата', amount:s.amount, note:'', created:s.created, _salary:true}); });
-  incomes.forEach(i => { if(!month || monthOf(i.date) === month) rows.push({...i, type:'Доход', group:i.source}); });
-  return rows.sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.created||0)-(a.created||0));
+  expenses.forEach(e => {
+    if(!month || monthOf(e.date) === month)
+      rows.push({...e, type:'Расход', group:e.category});
+  });
+  salaries.forEach(s => {
+    if(!month || s.month === month)
+      rows.push({id:s.id, date:s.month+'-01', type:'Зарплата', group:'Зарплата',
+                 amount:s.amount, note:'', created:s.created, _salary:true});
+  });
+  incomes.forEach(i => {
+    if(!month || monthOf(i.date) === month)
+      rows.push({...i, type:'Доход', group:i.source});
+  });
+  return rows.sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.created||0)-(a.created||0));
 }
 
 /* ================= ОТРИСОВКА ================= */
@@ -184,21 +572,21 @@ function renderCatFilter() {
 function renderSalaryList() {
   const m = filteredMonth();
   const list = m ? salaries.filter(s=>s.month===m) : salaries;
-  $('salaryList').innerHTML = list.length
-    ? list.map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #eee;font-size:13px">
-        <span>${s.month} — <b>${nf.format(s.amount)} сум</b></span>
-        <button class="del" data-kind="salary" data-id="${s.id}" title="Удалить">✕</button></div>`).join('')
-    : '';
+  $('salaryList').innerHTML = list.map(s => `
+    <div class="list-item">
+      <span>${s.month} — <b>${nf.format(s.amount)} сум</b></span>
+      <button class="del" data-kind="salary" data-id="${s.id}" aria-label="Удалить">✕</button>
+    </div>`).join('');
 }
 
 function renderIncomeList() {
   const m = filteredMonth();
   const list = m ? incomes.filter(i=>monthOf(i.date)===m) : incomes;
-  $('incomeList').innerHTML = list.length
-    ? list.map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #eee;font-size:13px">
-        <span>${i.date} — ${esc(i.source)} — <b>${nf.format(i.amount)} сум</b></span>
-        <button class="del" data-kind="income" data-id="${i.id}" title="Удалить">✕</button></div>`).join('')
-    : '';
+  $('incomeList').innerHTML = list.map(i => `
+    <div class="list-item">
+      <span>${i.date} — ${esc(i.source)} — <b>${nf.format(i.amount)} сум</b></span>
+      <button class="del" data-kind="income" data-id="${i.id}" aria-label="Удалить">✕</button>
+    </div>`).join('');
 }
 
 function renderTotals() {
@@ -211,12 +599,11 @@ function renderTotals() {
 
   const expFiltered = expenses.filter(e => (!m || monthOf(e.date)===m) && (!c || e.category===c));
   const totalExpense = expFiltered.reduce((a,b)=>a+b.amount,0);
-
   const rest = totalIncome - totalExpense;
 
-  $('incomeLabel').textContent  = nf.format(totalIncome) + ' сум';
-  $('expenseLabel').textContent = nf.format(totalExpense) + ' сум';
-  $('restLabel').textContent    = nf.format(rest) + ' сум';
+  $('incomeLabel').textContent  = nf.format(totalIncome);
+  $('expenseLabel').textContent = nf.format(totalExpense);
+  $('restLabel').textContent    = nf.format(rest);
   $('restLabel').style.color    = rest < 0 ? 'var(--red)' : 'var(--blue)';
 
   const rows = allRowsForMonth(m).filter(r => {
@@ -229,22 +616,29 @@ function renderTotals() {
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="6" class="empty">Пока нет записей</td></tr>';
   } else {
-    tbody.innerHTML = rows.map(r=>`
-      <tr>
-        <td>${r.date || ''}</td>
-        <td><span class="badge" style="background:${r.type==='Расход'?'#fee2e2':r.type==='Зарплата'?'#dcfce7':'#dbeafe'};color:${r.type==='Расход'?'#991b1b':r.type==='Зарплата'?'#166534':'#1e40af'}">${r.type}</span></td>
-        <td>${esc(r.group || '')}</td>
-        <td>${esc(r.note || '')}</td>
-        <td class="num" style="color:${r.type==='Расход'?'var(--red)':'var(--green)'}">
-          ${r.type==='Расход'?'−':'+'}${nf.format(r.amount)}
-        </td>
-        <td><button class="del" data-kind="${r._salary?'salary':r.type==='Доход'?'income':'expense'}" data-id="${r.id}">✕</button></td>
-      </tr>`).join('');
+    tbody.innerHTML = rows.map(r => {
+      const typeClass = r.type === 'Расход' ? 'expense'
+                      : r.type === 'Зарплата' ? 'salary' : 'income';
+      const sign = r.type === 'Расход' ? '−' : '+';
+      const color = r.type === 'Расход' ? 'var(--red)' : 'var(--green)';
+      const kind = r._salary ? 'salary' : r.type === 'Доход' ? 'income' : 'expense';
+      return `
+        <tr>
+          <td data-label="Дата">${r.date || ''}</td>
+          <td data-label="Тип"><span class="badge ${typeClass}">${r.type}</span></td>
+          <td data-label="Категория">${esc(r.group || '')}</td>
+          <td data-label="Комментарий">${esc(r.note || '')}</td>
+          <td data-label="Сумма" class="num" style="color:${color}">${sign}${nf.format(r.amount)}</td>
+          <td class="actions"><button class="del" data-kind="${kind}" data-id="${r.id}" aria-label="Удалить">✕</button></td>
+        </tr>`;
+    }).join('');
   }
 
   $('countLabel').textContent = 'Записей: ' + rows.length;
   $('totalLabel').textContent = nf.format(totalExpense) + ' сум';
-  $('exportHint').textContent = rows.length ? `В Excel выгрузится текущая выборка: ${rows.length} записей.` : '';
+  $('exportHint').textContent = rows.length
+    ? `В Excel выгрузится текущая выборка: ${rows.length} записей.`
+    : '';
 }
 
 function renderAll() {
@@ -269,7 +663,11 @@ $('incomeForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const amount = num($('incomeAmount').value);
   if (!isFinite(amount) || amount <= 0) return alert('Введите корректную сумму');
-  incomes.push({id:uid(), date:$('incomeDate').value, source:$('incomeSource').value.trim()||'Доход', amount, created:Date.now()});
+  incomes.push({
+    id:uid(), date:$('incomeDate').value,
+    source:$('incomeSource').value.trim() || 'Доход',
+    amount, created:Date.now()
+  });
   persistAll();
   $('incomeAmount').value='';
   renderAll();
@@ -279,7 +677,11 @@ $('expenseForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const amount = num($('expAmount').value);
   if (!isFinite(amount) || amount <= 0) return alert('Введите корректную сумму');
-  expenses.push({id:uid(), date:$('expDate').value, category:$('expCategory').value.trim()||'Прочее', amount, note:$('expNote').value.trim(), created:Date.now()});
+  expenses.push({
+    id:uid(), date:$('expDate').value,
+    category:$('expCategory').value.trim() || 'Прочее',
+    amount, note:$('expNote').value.trim(), created:Date.now()
+  });
   persistAll();
   $('expAmount').value='';
   $('expNote').value='';
@@ -304,7 +706,11 @@ document.addEventListener('click', ev => {
 /* ================= ФИЛЬТРЫ ================= */
 $('monthFilter').addEventListener('change', renderAll);
 $('catFilter').addEventListener('change', renderTotals);
-$('clearFilters').addEventListener('click', () => { $('monthFilter').value=''; $('catFilter').value=''; renderAll(); });
+$('clearFilters').addEventListener('click', () => {
+  $('monthFilter').value='';
+  $('catFilter').value='';
+  renderAll();
+});
 
 $('clearAll').addEventListener('click', () => {
   if (!confirm('Удалить ВСЕ записи (расходы, доходы, зарплаты)?')) return;
@@ -323,7 +729,7 @@ $('exportBtn').addEventListener('click', () => {
   });
   if (!rows.length) return alert('Нет данных для экспорта');
 
-  const data = rows.map(r=>({
+  const data = rows.map(r => ({
     'Дата': r.date || '',
     'Тип': r.type,
     'Категория / источник': r.group || '',
@@ -364,7 +770,7 @@ $('exportBtn').addEventListener('click', () => {
 
 /* ================= PWA ================= */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('SW registration failed', err));
+  navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW failed', err));
 }
 
 /* ================= СТАРТ ================= */

@@ -66,6 +66,24 @@
     <div class="balance-item rest"><div class="label">Остаток</div><div class="value" id="restLabel">0 сум</div></div>
   </div>
 
+  <!-- РАСХОДЫ (первыми) -->
+  <div class="card">
+    <p class="section-title">🧾 Расходы</p>
+    <form id="expenseForm">
+      <div><label>Дата</label><input type="date" id="expDate" required></div>
+      <div><label>Категория</label><input list="cats" id="expCategory" placeholder="Продукты" required>
+        <datalist id="cats">
+          <option>Продукты</option><option>Жильё и ЖКХ</option><option>Транспорт</option>
+          <option>Здоровье</option><option>Связь и интернет</option><option>Одежда</option>
+          <option>Развлечения</option><option>Образование</option><option>Прочее</option>
+        </datalist>
+      </div>
+      <div><label>Сумма, сум</label><input type="text" id="expAmount" inputmode="numeric" placeholder="0" required></div>
+      <div><label>Комментарий</label><input type="text" id="expNote" placeholder="необязательно"></div>
+      <div><button type="submit">Добавить расход</button></div>
+    </form>
+  </div>
+
   <!-- ЗАРПЛАТА -->
   <div class="card">
     <p class="section-title">💵 Зарплата</p>
@@ -87,24 +105,6 @@
       <div><button type="submit">Добавить доход</button></div>
     </form>
     <div id="incomeList" style="margin-top:8px"></div>
-  </div>
-
-  <!-- РАСХОДЫ -->
-  <div class="card">
-    <p class="section-title">🧾 Расходы</p>
-    <form id="expenseForm">
-      <div><label>Дата</label><input type="date" id="expDate" required></div>
-      <div><label>Категория</label><input list="cats" id="expCategory" placeholder="Продукты" required>
-        <datalist id="cats">
-          <option>Продукты</option><option>Жильё и ЖКХ</option><option>Транспорт</option>
-          <option>Здоровье</option><option>Связь и интернет</option><option>Одежда</option>
-          <option>Развлечения</option><option>Образование</option><option>Прочее</option>
-        </datalist>
-      </div>
-      <div><label>Сумма, сум</label><input type="text" id="expAmount" inputmode="numeric" placeholder="0" required></div>
-      <div><label>Комментарий</label><input type="text" id="expNote" placeholder="необязательно"></div>
-      <div><button type="submit">Добавить расход</button></div>
-    </form>
   </div>
 
   <!-- ФИЛЬТР + ТАБЛИЦА -->
@@ -283,6 +283,7 @@ $('expenseForm').addEventListener('submit', ev => {
   persistAll();
   $('expAmount').value='';
   $('expNote').value='';
+  $('expCategory').focus();
   renderAll();
 });
 

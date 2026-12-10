@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Расходы">
+<title>Мои расходы (сум)</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#f4f6f8;--card:#fff;--text:#1f2933;--muted:#616e7c;--blue:#2563eb;--blue-dark:#1d4ed8;--red:#e11d48;--green:#16a34a}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 12px}
+  .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:14px}
+  .balance-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .balance-item{flex:1 1 140px;background:var(--card);border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .balance-item .label{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+  .balance-item .value{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .balance-item.income .value{color:var(--green)}
+  .balance-item.expense .value{color:var(--red)}
+  .balance-item.rest .value{color:var(--blue)}
+  form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+  input,select,button{font:inherit}
+  input,select{width:100%;padding:9px 10px;border:1px solid #cbd2d9;border-radius:10px;background:#fff;font-size:16px}
+  input:focus,select:focus{outline:2px solid #93c5fd;border-color:var(--blue)}
+  button{padding:10px 14px;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer;white-space:nowrap;font-size:15px}
+  button:active{background:var(--blue-dark)}
+  button.ghost{background:#e4e7eb;color:var(--text)}
+  button.danger{background:var(--red)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+  .toolbar>div{min-width:130px;flex:1}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+  th,td{padding:8px;border-bottom:1px solid #e4e7eb;text-align:left;vertical-align:top}
+  th{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:600;letter-spacing:.03em}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .del{background:none;color:var(--red);padding:4px 8px;font-size:16px;line-height:1}
+  .total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;font-weight:600;font-size:14px;flex-wrap:wrap;gap:6px}
+  .total .sum{font-size:18px}
+  .empty{padding:20px;text-align:center;color:#9aa5b1;font-size:14px}
+  .hint{font-size:11px;color:#9aa5b1;margin-top:6px}
+  .badge{display:inline-block;background:#dbeafe;color:#1e40af;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:6px}
+  .section-title{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  @media (max-width:480px){
+    body{padding:10px}
+    .balance-item .value{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💰 Мои расходы (сум)</h1>
+
+  <!-- БАЛАНС -->
+  <div class="balance-bar">
+    <div class="balance-item income"><div class="label">Доходы</div><div class="value" id="incomeLabel">0 сум</div></div>
+    <div class="balance-item expense"><div class="label">Расходы</div><div class="value" id="expenseLabel">0 сум</div></div>
+    <div class="balance-item rest"><div class="label">Остаток</div><div class="value" id="restLabel">0 сум</div></div>
+  </div>
+
+  <!-- ЗАРПЛАТА -->
+  <div class="card">
+    <p class="section-title">💵 Зарплата</p>
+    <form id="salaryForm">
+      <div><label>Месяц</label><input type="month" id="salaryMonth" required></div>
+      <div><label>Сумма, сум</label><input type="text" id="salaryAmount" inputmode="numeric" placeholder="0" required></div>
+      <div><button type="submit">Добавить зарплату</button></div>
+    </form>
+    <div id="salaryList" style="margin-top:8px"></div>
+  </div>
+
+  <!-- ДОПОЛНИТЕЛЬНЫЙ ДОХОД -->
+  <div class="card">
+    <p class="section-title">➕ Дополнительный доход</p>
+    <form id="incomeForm">
+      <div><label>Дата</label><input type="date" id="incomeDate" required></div>
+      <div><label>Источник</label><input type="text" id="incomeSource" placeholder="Фриланс" required></div>
+      <div><label>Сумма, сум</label><input type="text" id="incomeAmount" inputmode="numeric" placeholder="0" required></div>
+      <div><button type="submit">Добавить доход</button></div>
+    </form>
+    <div id="incomeList" style="margin-top:8px"></div>
+  </div>
+
+  <!-- РАСХОДЫ -->
+  <div class="card">
+    <p class="section-title">🧾 Расходы</p>
+    <form id="expenseForm">
+      <div><label>Дата</label><input type="date" id="expDate" required></div>
+      <div><label>Категория</label><input list="cats" id="expCategory" placeholder="Продукты" required>
+        <datalist id="cats">
+          <option>Продукты</option><option>Жильё и ЖКХ</option><option>Транспорт</option>
+          <option>Здоровье</option><option>Связь и интернет</option><option>Одежда</option>
+          <option>Развлечения</option><option>Образование</option><option>Прочее</option>
+        </datalist>
+      </div>
+      <div><label>Сумма, сум</label><input type="text" id="expAmount" inputmode="numeric" placeholder="0" required></div>
+      <div><label>Комментарий</label><input type="text" id="expNote" placeholder="необязательно"></div>
+      <div><button type="submit">Добавить расход</button></div>
+    </form>
+  </div>
+
+  <!-- ФИЛЬТР + ТАБЛИЦА -->
+  <div class="card">
+    <div class="toolbar">
+      <div><label>Месяц</label><input type="month" id="monthFilter"></div>
+      <div><label>Категория</label><select id="catFilter"><option value="">Все</option></select></div>
+      <div style="flex:2;display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <button class="ghost" id="clearFilters">Сбросить</button>
+        <button id="exportBtn">Скачать Excel</button>
+        <button class="danger" id="clearAll">Удалить всё</button>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Дата</th><th>Тип</th><th>Категория / источник</th><th>Комментарий</th><th class="num">Сумма, сум</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="total">
+      <span id="countLabel">Записей: 0</span>
+      <span>Итого расходов: <span class="sum" id="totalLabel">0 сум</span></span>
+    </div>
+    <div class="hint" id="exportHint"></div>
+  </div>
+</div>
+
+<script>
+/* ================= ХРАНИЛИЩЕ ================= */
+const KEY_EXP = 'my_expenses_v2';
+const KEY_SAL = 'my_salaries_v2';
+const KEY_INC = 'my_incomes_v2';
+
+let expenses = [], salaries = [], incomes = [];
+
+function loadAll() {
+  try { expenses = JSON.parse(localStorage.getItem(KEY_EXP)) || []; } catch(e){ expenses=[]; }
+  try { salaries = JSON.parse(localStorage.getItem(KEY_SAL)) || []; } catch(e){ salaries=[]; }
+  try { incomes  = JSON.parse(localStorage.getItem(KEY_INC)) || []; } catch(e){ incomes=[]; }
+}
+function persistAll() {
+  localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
+  localStorage.setItem(KEY_SAL, JSON.stringify(salaries));
+  localStorage.setItem(KEY_INC, JSON.stringify(incomes));
+}
+
+/* ================= УТИЛИТЫ ================= */
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0});
+function num(v){ return Math.round(parseFloat(String(v).replace(/\s/g,'').replace(',','.'))); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()); }
+function monthOf(dateStr){ return dateStr ? dateStr.slice(0,7) : ''; }
+
+/* ================= ФИЛЬТР ================= */
+function filteredMonth(){ return $('monthFilter').value; }
+function filteredCat(){ return $('catFilter').value; }
+
+function allRowsForMonth(month) {
+  const rows = [];
+  expenses.forEach(e => { if(!month || monthOf(e.date) === month) rows.push({...e, type:'Расход', group:e.category}); });
+  salaries.forEach(s => { if(!month || s.month === month) rows.push({id:s.id, date:s.month+'-01', type:'Зарплата', group:'Зарплата', amount:s.amount, note:'', created:s.created, _salary:true}); });
+  incomes.forEach(i => { if(!month || monthOf(i.date) === month) rows.push({...i, type:'Доход', group:i.source}); });
+  return rows.sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.created||0)-(a.created||0));
+}
+
+/* ================= ОТРИСОВКА ================= */
+function renderCatFilter() {
+  const sel = $('catFilter');
+  const cur = sel.value;
+  const cats = [...new Set(expenses.map(e=>e.category))].sort();
+  sel.innerHTML = '<option value="">Все</option>' + cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  if (cats.includes(cur)) sel.value = cur;
+}
+
+function renderSalaryList() {
+  const m = filteredMonth();
+  const list = m ? salaries.filter(s=>s.month===m) : salaries;
+  $('salaryList').innerHTML = list.length
+    ? list.map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #eee;font-size:13px">
+        <span>${s.month} — <b>${nf.format(s.amount)} сум</b></span>
+        <button class="del" data-kind="salary" data-id="${s.id}" title="Удалить">✕</button></div>`).join('')
+    : '';
+}
+
+function renderIncomeList() {
+  const m = filteredMonth();
+  const list = m ? incomes.filter(i=>monthOf(i.date)===m) : incomes;
+  $('incomeList').innerHTML = list.length
+    ? list.map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #eee;font-size:13px">
+        <span>${i.date} — ${esc(i.source)} — <b>${nf.format(i.amount)} сум</b></span>
+        <button class="del" data-kind="income" data-id="${i.id}" title="Удалить">✕</button></div>`).join('')
+    : '';
+}
+
+function renderTotals() {
+  const m = filteredMonth();
+  const c = filteredCat();
+
+  const salSum = (m ? salaries.filter(s=>s.month===m) : salaries).reduce((a,b)=>a+b.amount,0);
+  const incSum = (m ? incomes.filter(i=>monthOf(i.date)===m) : incomes).reduce((a,b)=>a+b.amount,0);
+  const totalIncome = salSum + incSum;
+
+  const expFiltered = expenses.filter(e => (!m || monthOf(e.date)===m) && (!c || e.category===c));
+  const totalExpense = expFiltered.reduce((a,b)=>a+b.amount,0);
+
+  const rest = totalIncome - totalExpense;
+
+  $('incomeLabel').textContent  = nf.format(totalIncome) + ' сум';
+  $('expenseLabel').textContent = nf.format(totalExpense) + ' сум';
+  $('restLabel').textContent    = nf.format(rest) + ' сум';
+  $('restLabel').style.color    = rest < 0 ? 'var(--red)' : 'var(--blue)';
+
+  const rows = allRowsForMonth(m).filter(r => {
+    if (r.type === 'Расход' && c && r.group !== c) return false;
+    if (r.type !== 'Расход' && c) return false;
+    return true;
+  });
+
+  const tbody = $('tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">Пока нет записей</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r=>`
+      <tr>
+        <td>${r.date || ''}</td>
+        <td><span class="badge" style="background:${r.type==='Расход'?'#fee2e2':r.type==='Зарплата'?'#dcfce7':'#dbeafe'};color:${r.type==='Расход'?'#991b1b':r.type==='Зарплата'?'#166534':'#1e40af'}">${r.type}</span></td>
+        <td>${esc(r.group || '')}</td>
+        <td>${esc(r.note || '')}</td>
+        <td class="num" style="color:${r.type==='Расход'?'var(--red)':'var(--green)'}">
+          ${r.type==='Расход'?'−':'+'}${nf.format(r.amount)}
+        </td>
+        <td><button class="del" data-kind="${r._salary?'salary':r.type==='Доход'?'income':'expense'}" data-id="${r.id}">✕</button></td>
+      </tr>`).join('');
+  }
+
+  $('countLabel').textContent = 'Записей: ' + rows.length;
+  $('totalLabel').textContent = nf.format(totalExpense) + ' сум';
+  $('exportHint').textContent = rows.length ? `В Excel выгрузится текущая выборка: ${rows.length} записей.` : '';
+}
+
+function renderAll() {
+  renderCatFilter();
+  renderSalaryList();
+  renderIncomeList();
+  renderTotals();
+}
+
+/* ================= ДОБАВЛЕНИЕ ================= */
+$('salaryForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const amount = num($('salaryAmount').value);
+  if (!isFinite(amount) || amount <= 0) return alert('Введите корректную сумму');
+  salaries.push({id:uid(), month:$('salaryMonth').value, amount, created:Date.now()});
+  persistAll();
+  $('salaryAmount').value='';
+  renderAll();
+});
+
+$('incomeForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const amount = num($('incomeAmount').value);
+  if (!isFinite(amount) || amount <= 0) return alert('Введите корректную сумму');
+  incomes.push({id:uid(), date:$('incomeDate').value, source:$('incomeSource').value.trim()||'Доход', amount, created:Date.now()});
+  persistAll();
+  $('incomeAmount').value='';
+  renderAll();
+});
+
+$('expenseForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const amount = num($('expAmount').value);
+  if (!isFinite(amount) || amount <= 0) return alert('Введите корректную сумму');
+  expenses.push({id:uid(), date:$('expDate').value, category:$('expCategory').value.trim()||'Прочее', amount, note:$('expNote').value.trim(), created:Date.now()});
+  persistAll();
+  $('expAmount').value='';
+  $('expNote').value='';
+  renderAll();
+});
+
+/* ================= УДАЛЕНИЕ ================= */
+document.addEventListener('click', ev => {
+  const btn = ev.target.closest('.del');
+  if (!btn) return;
+  const kind = btn.dataset.kind;
+  const id = btn.dataset.id;
+  if (!confirm('Удалить запись?')) return;
+  if (kind==='salary') salaries = salaries.filter(x=>String(x.id)!==id);
+  else if (kind==='income') incomes = incomes.filter(x=>String(x.id)!==id);
+  else expenses = expenses.filter(x=>String(x.id)!==id);
+  persistAll();
+  renderAll();
+});
+
+/* ================= ФИЛЬТРЫ ================= */
+$('monthFilter').addEventListener('change', renderAll);
+$('catFilter').addEventListener('change', renderTotals);
+$('clearFilters').addEventListener('click', () => { $('monthFilter').value=''; $('catFilter').value=''; renderAll(); });
+
+$('clearAll').addEventListener('click', () => {
+  if (!confirm('Удалить ВСЕ записи (расходы, доходы, зарплаты)?')) return;
+  expenses=[]; salaries=[]; incomes=[];
+  persistAll();
+  renderAll();
+});
+
+/* ================= ЭКСПОРТ В EXCEL ================= */
+$('exportBtn').addEventListener('click', () => {
+  const m = filteredMonth(), c = filteredCat();
+  const rows = allRowsForMonth(m).filter(r => {
+    if (r.type==='Расход' && c && r.group!==c) return false;
+    if (r.type!=='Расход' && c) return false;
+    return true;
+  });
+  if (!rows.length) return alert('Нет данных для экспорта');
+
+  const data = rows.map(r=>({
+    'Дата': r.date || '',
+    'Тип': r.type,
+    'Категория / источник': r.group || '',
+    'Комментарий': r.note || '',
+    'Сумма, сум': r.amount
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = [{wch:12},{wch:12},{wch:24},{wch:30},{wch:14}];
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let R=1; R<=range.e.r; R++) {
+    const cell = ws[XLSX.utils.encode_cell({r:R,c:4})];
+    if (cell && typeof cell.v==='number') cell.z = '#,##0';
+  }
+
+  const salSum = (m?salaries.filter(s=>s.month===m):salaries).reduce((a,b)=>a+b.amount,0);
+  const incSum = (m?incomes.filter(i=>monthOf(i.date)===m):incomes).reduce((a,b)=>a+b.amount,0);
+  const expSum = rows.filter(r=>r.type==='Расход').reduce((a,b)=>a+b.amount,0);
+  const summary = [
+    {'Показатель':'Зарплата', 'Сумма, сум': salSum},
+    {'Показатель':'Дополнительные доходы', 'Сумма, сум': incSum},
+    {'Показатель':'Всего доходов', 'Сумма, сум': salSum+incSum},
+    {'Показатель':'Расходы', 'Сумма, сум': expSum},
+    {'Показатель':'Остаток', 'Сумма, сум': salSum+incSum-expSum},
+  ];
+  const ws2 = XLSX.utils.json_to_sheet(summary);
+  ws2['!cols'] = [{wch:26},{wch:16}];
+  const r2 = XLSX.utils.decode_range(ws2['!ref']);
+  for (let R=1; R<=r2.e.r; R++) {
+    const cell = ws2[XLSX.utils.encode_cell({r:R,c:1})];
+    if (cell && typeof cell.v==='number') cell.z = '#,##0';
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Операции');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Сводка');
+  XLSX.writeFile(wb, `финансы_${m||'все'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+});
+
+/* ================= PWA ================= */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('SW registration failed', err));
+}
+
+/* ================= СТАРТ ================= */
+loadAll();
+const today = new Date();
+$('expDate').value = today.toISOString().slice(0,10);
+$('incomeDate').value = today.toISOString().slice(0,10);
+$('salaryMonth').value = today.toISOString().slice(0,7);
+$('monthFilter').value = today.toISOString().slice(0,7);
+renderAll();
+</script>
+</body>
+</html>
